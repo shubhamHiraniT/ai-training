@@ -1,24 +1,27 @@
-from langgraph.graph import StateGraph, MessagesState, START, END
-from langchain_openrouter import ChatOpenRouter
+from langgraph.graph import StateGraph, MessagesState, START, END, add_messages
+# from langchain_openrouter import ChatOpenRouter
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
 from langchain_core.prompts import PromptTemplate
 from langchain_tavily import TavilySearch
 from langgraph.types import Command
 from langchain_core.messages import HumanMessage, AIMessage
 from pydantic import BaseModel
-from typing import Literal, List
+from typing import Literal, List, Any
 from dotenv import load_dotenv
+from time import sleep
 
 
 load_dotenv()
 
 
 # llm = ChatOpenRouter(model="openai/gpt-6-luna")
-llm = ChatOllama(model="qwen2.5:14b")
+# llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite")
+llm = ChatOllama(model="gemma3")
 
 class AgentState(MessagesState):
     topic: str
-    research_notes: any
+    research_notes: dict[str, Any]
     outline: str
     key_insights: list
     reference_links: List[str]
@@ -52,7 +55,7 @@ def supervisor_node(state: AgentState):
     """
     result = llm.with_structured_output(SupervisorStateResonseSchema).invoke([SUPERVISOR_PROMPT] + state["messages"])
     print("--"*20 + "supervisor output" + "-"*20)
-    return Command(goto=result.next_agent, update={"messages": HumanMessage(content=result.reasoning)})
+    return Command(goto=result.next_agent, update={"messages": AIMessage(content=result.reasoning)})
 
 
 def researcher_node(state: AgentState):
@@ -60,7 +63,7 @@ def researcher_node(state: AgentState):
     tavily_client = TavilySearch(max_results=20)
     response = tavily_client.invoke({"query": state["topic"]})
     return Command(goto="supervisor", update={"research_notes": response["results"], 
-                                              "messages": [AIMessage(content="Research is done.", name="Researcher agent")]})
+                                              "messages": [HumanMessage(content="Research is done and stored in state. Proceed to next step.", name="Researcher agent")]})
 
 def analyser_node(state: AgentState):
     print("--"*20 + "inside analyser node" + "--"*20)
@@ -86,7 +89,7 @@ def analyser_node(state: AgentState):
     prompt = ANALYST_PROMPT_TEMPLATE.format_prompt(topic=state["topic"], research_notes=state["research_notes"])
 
     response = llm.with_structured_output(AnalyserAgentSchema).invoke(prompt)
-    return Command(goto="supervisor", update={"messages": [AIMessage(content="Analysis Done", name="Analysis agent")], 
+    return Command(goto="supervisor", update={"messages": [HumanMessage(content="Analysis done and stored in state. Proceed to next step", name="Analysis agent")], 
                                               "outline": response.outline, "key_insights": response.key_insights, 
                                               "reference_links": response.reference_links})
 
@@ -101,8 +104,16 @@ def writer_node(state: AgentState):
 
     Here are the key insights for the topic - {key_insights}.
 
+    Start blog with appropriate topic based on the content.
+
     At the end of the blog you need to add the links in bullet points format. Here are the reference links - {reference_links}
     Entire blog should be between 2500 - 5500 words. If topic is complex then keet blog length to 5000-5500 otherwise keep it near 2500-3000 words.
+
+    Make sure to write blog in markdown format and Use all the features of Markdown so we get very rich blog in terms of view.
+    Do not add any images or image place holders in the blog. 
+    Also do not add any diagram that is generated using characters.
+    Use all features of textual formatting only. Do not provide any images, images place holders, diagrams generated.
+
     Instructions:
     1. Write approximately 500 words for this section based on complexity:
     - Simple topics (length="simple"): ~400 words per section
@@ -140,15 +151,12 @@ def writer_node(state: AgentState):
     )
 
     response = llm.invoke(writer_prompt)
+    print(response)
 
     with open(f'{state['topic']}.md', 'w') as file:
         file.write(response.content)
     return {"blog": response}
 
-def supervisor_condition(state):
-    if not state['messages']:
-        return "researcher"
-    
 
 builder = StateGraph(AgentState)
 
