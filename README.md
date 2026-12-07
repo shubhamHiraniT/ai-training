@@ -1,0 +1,156 @@
+# AI Training
+
+This repository is a practical training workspace for learning how to build AI agents with **LangChain** and **LangGraph** in Python. It contains small, runnable examples that demonstrate agent states, graph workflows, tool calling, memory, routing, web search, SQL querying, prompt templates, and supervisor/sub-agent orchestration.
+
+The examples are primarily educational demonstrations. Several scripts execute a sample task when run and print the conversation or result to the terminal.
+
+## Repository Purpose
+
+The purpose of this repository is to explore and compare common patterns used in modern AI-agent applications, including:
+
+- Building nodes and edges into executable LangGraph workflows
+- Giving language models access to Python functions and external tools
+- Maintaining conversation state across invocations
+- Routing tasks between nodes or specialized agents
+- Connecting an agent to SQL and web-search data sources
+- Generating structured content through a multi-agent workflow
+
+## Topics Covered
+
+### LangGraph fundamentals
+
+The [LangGraph examples](src/ai_training/langgraph_graphs) cover:
+
+- Basic typed state
+- Start and end nodes
+- Sequential nodes
+- Conditional routing and randomly selected branches
+- Message-based state
+- Tool-node integration
+- ReAct-style assistant/tool loops
+- Conversation memory with `MemorySaver` and thread IDs
+
+### Prompt engineering
+
+[prompt_templates.py](src/ai_training/prompt_templates.py) demonstrates LangChain prompt construction, including:
+
+- `PromptTemplate`
+- Template input variables
+- Few-shot examples
+- `FewShotPromptTemplate`
+- Saving and loading prompt configuration
+
+[few_shot_temnplate.json](few_shot_temnplate.json) is an example serialized few-shot prompt for predicting a vehicle's tyre count from a prompt example.
+
+### Tool-using agents
+
+The [tool_using_agent examples](src/ai_training/tool_using_agent) demonstrate how agents call and combine tools:
+
+- **Calculator agent:** arithmetic tools, tool routing, memory, and conversational state
+- **SQL agent:** automatic table discovery, schema inspection, query generation, query validation, and execution against SQLite
+- **Web-search agent:** Tavily search, tool-result handling, and summarization
+
+The repository includes [Chinook.db](Chinook.db), a SQLite music database used by the SQL-agent example.
+
+### Multi-agent and supervisor workflows
+
+[blog_generator.py](src/ai_training/assignments/blog_generator.py) implements a supervisor-style blog-generation workflow with specialized agents:
+
+1. Supervisor agent selects the next stage
+2. Researcher agent searches the web with Tavily
+3. Analyser agent creates an outline, key insights, and reference links
+4. Writer agent produces the final Markdown blog
+
+The workflow also demonstrates Pydantic structured output, LangGraph `Command` routing, prompt templates, and agent handoffs.
+
+### Agent versus sub-agent concepts
+
+The assignments folder contains written material about:
+
+- Agents used as deterministic tools
+- Subagents used for parallel or context-heavy work
+- Control and context differences
+- Cost and debugging trade-offs
+- When to use a single agent, agent tools, or subagents
+
+See [When to Use an Agent as a Tool vs. an Agent as a Sub-Agent.md](src/ai_training/assignments/When to Use an Agent as a Tool vs. an Agent as a Sub-Agent.md).
+
+## Repository Layout
+
+```text
+src/ai_training/
+├── prompt_templates.py       # PromptTemplate and few-shot prompt examples
+├── langgraph_graphs/         # Basic graphs, routing, tools, and memory
+├── tool_using_agent/         # Calculator, SQL, and web-search agents
+└── assignments/              # Blog generator and agent architecture notes
+Chinook.db                    # SQLite database for SQL-agent examples
+few_shot_temnplate.json       # Saved few-shot prompt template
+pyproject.toml                # Python project metadata
+uv.lock                       # Locked development dependencies
+```
+
+## Requirements
+
+- Python 3.13 or later
+- [uv](https://docs.astral.sh/uv/) for environment and dependency management
+- API credentials for the providers used by each example
+
+Depending on the example, configure:
+
+```dotenv
+GOOGLE_API_KEY=...
+OPENROUTER_API_KEY=...
+TAVILY_API_KEY=...
+```
+
+The blog generator can use a local Ollama model instead of a hosted model:
+
+```text
+ollama run qwen2.5:14b
+```
+
+Create a `.env` file in the repository root. The environment is loaded with `python-dotenv` throughout the examples.
+
+## Setup
+
+```bash
+uv sync
+```
+
+Activate the virtual environment if needed:
+
+```bash
+source .venv/bin/activate
+```
+
+## Running Examples
+
+Run an example as a module from the repository root:
+
+```bash
+python src/ai_training/langgraph_graphs/simple_graph.py
+python src/ai_training/langgraph_graphs/memory_agent.py
+python src/ai_training/tool_using_agent/calculator.py
+python src/ai_training/tool_using_agent/web_search_agent.py
+python src/ai_training/tool_using_agent/sql_agent.py
+```
+
+You can also run files through `uv`:
+
+```bash
+uv run python src/ai_training/langgraph_graphs/base_agent.py
+```
+
+Most scripts contain a hard-coded demonstration prompt and do not provide an interactive prompt. Update or uncomment the relevant sample section in a file to try a different input.
+
+## Main Libraries and Integrations
+
+- LangChain Core
+- LangGraph
+- LangChain Google Generative AI
+- LangChain OpenRouter
+- LangChain Ollama
+- LangChain Tavily
+- Pydantic
+- Python dotenv
+- SQLite
