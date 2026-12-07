@@ -15,6 +15,39 @@ The purpose of this repository is to explore and compare common patterns used in
 - Connecting an agent to SQL and web-search data sources
 - Generating structured content through a multi-agent workflow
 
+## Assignment: Multi-Agent Blog Generation
+
+The main assignment implemented in [blog_generator.py](src/ai_training/assignments/blog_generator.py) is to generate a complete, research-backed blog post for a supplied topic through a controlled sequence of specialized AI agents.
+
+| Problem-statement requirement | High-level implementation |
+|---|---|
+| Accept a blog topic | The topic is passed through `AgentState.topic` and used by every agent. |
+| Coordinate multiple specialized agents | A supervisor node decides whether to invoke the researcher, analyser, or writer using structured `next_agent` output. |
+| Research the topic on the web | The researcher node calls Tavily with up to 20 search results and stores the findings in `state.research_notes`. |
+| Analyse and organize the research | The analyser extracts key insights, creates a 4-7 section outline beginning with Introduction and ending with Conclusion, and identifies reference links. |
+| Produce structured analysis output | Pydantic models validate the analyser and supervisor responses before routing or writing continues. |
+| Write a detailed blog | The writer combines the topic, outline, insights, and references into Markdown content. |
+| Use appropriate article length and formatting | The prompt requests approximately 2500-5500 words depending on topic complexity, clear Markdown structure, emphasis, lists, and inline reference links. |
+| Avoid unsupported visuals and preserve factual grounding | The prompt prohibits images and generated diagrams and directs the writer to use the research context and reference sources. |
+| Save and return the final article | The final blog is written to `<topic>.md` and stored in the `blog` state field. |
+
+### Agent Workflow
+
+```text
+START
+  -> Supervisor
+       -> Researcher -> Supervisor
+       -> Analyser   -> Supervisor
+       -> Writer     -> END
+```
+
+- **Supervisor:** Enforces the overall research -> analysis -> writing sequence and returns the next agent through LangGraph `Command` routing.
+- **Researcher:** Uses Tavily web search and writes research results into shared graph state.
+- **Analyser:** Uses a prompt template and structured Pydantic output to create the outline, key insights, and reference links.
+- **Writer:** Uses the approved research context to generate and save the final Markdown blog.
+
+The assignment demonstrates shared state, structured model output, tool use, supervisor-agent delegation, sequential workflow control, and content generation in a LangGraph application.
+
 ## Topics Covered
 
 ### LangGraph fundamentals
