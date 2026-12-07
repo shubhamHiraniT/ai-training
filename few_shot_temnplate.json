@@ -1,0 +1,47 @@
+{
+    "name": null,
+    "input_variables": [
+        "vehicle"
+    ],
+    "optional_variables": [],
+    "output_parser": null,
+    "partial_variables": {},
+    "metadata": null,
+    "tags": null,
+    "examples": [
+        {
+            "vehicle": "car",
+            "tyres_count": 4
+        },
+        {
+            "vehicle": "Tractor",
+            "tyres_count": 4
+        },
+        {
+            "vehicle": "Bike",
+            "tyres_count": 2
+        }
+    ],
+    "example_selector": null,
+    "validate_template": false,
+    "example_prompt": {
+        "name": null,
+        "input_variables": [
+            "tyres_count",
+            "vehicle"
+        ],
+        "optional_variables": [],
+        "output_parser": null,
+        "partial_variables": {},
+        "metadata": null,
+        "tags": null,
+        "template": "Vehicle: {vehicle} \n No. of tyres: {tyres_count}",
+        "template_format": "f-string",
+        "validate_template": false
+    },
+    "suffix": "Vehicle: {vehicle}",
+    "example_separator": "\n\n",
+    "prefix": "Understand the given pattern and then answer the query.",
+    "template_format": "f-string",
+    "_type": "few_shot"
+}

@@ -1,0 +1,17 @@
+[project]
+name = "ai-training"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "shirani-AIDE", email = "shirani@juniper.net" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+ai-training = "ai_training:main"
+
+[build-system]
+requires = ["uv_build>=0.12.10,<0.13.0"]
+build-backend = "uv_build"
