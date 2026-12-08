@@ -13,6 +13,7 @@ The purpose of this repository is to explore and compare common patterns used in
 - Maintaining conversation state across invocations
 - Routing tasks between nodes or specialized agents
 - Connecting an agent to SQL and web-search data sources
+- Building retrieval-augmented generation (RAG) pipelines over documents
 - Generating structured content through a multi-agent workflow
 
 ## Assignment: Multi-Agent Blog Generation
@@ -75,6 +76,18 @@ The [LangGraph examples](src/ai_training/langgraph_graphs) cover:
 
 [few_shot_temnplate.json](few_shot_temnplate.json) is an example serialized few-shot prompt for predicting a vehicle's tyre count from a prompt example.
 
+### Retrieval-augmented generation (RAG)
+
+The [RAG notebooks](src/ai_training/RAG) introduce the document ingestion and retrieval steps used to ground language-model applications in external content:
+
+- Loading PDF pages and web pages into LangChain `Document` objects
+- Splitting documents into overlapping chunks and comparing recursive-character and Markdown-header splitting strategies
+- Preserving document metadata such as source, page, and chunk position
+- Embedding chunks with Ollama embeddings and indexing them in an in-memory vector store
+- Retrieving relevant passages with semantic similarity search and retrievers
+
+The examples use the included [ISO 27001 PDF](src/ai_training/RAG/iso27001.pdf) to demonstrate PDF ingestion, chunking, indexing, and querying. The notebooks also explore loading and splitting web content and discuss how to choose chunk sizes and strategies based on document structure.
+
 ### Tool-using agents
 
 The [tool_using_agent examples](src/ai_training/tool_using_agent) demonstrate how agents call and combine tools:
@@ -113,6 +126,7 @@ See [When to Use an Agent as a Tool vs. an Agent as a Sub-Agent.md](src/ai_train
 ```text
 src/ai_training/
 ├── prompt_templates.py       # PromptTemplate and few-shot prompt examples
+├── RAG/                      # Notebook exercises for document retrieval
 ├── langgraph_graphs/         # Basic graphs, routing, tools, and memory
 ├── tool_using_agent/         # Calculator, SQL, and web-search agents
 └── assignments/              # Blog generator and agent architecture notes
@@ -145,6 +159,7 @@ ollama run qwen2.5:14b
 Create a `.env` file in the repository root. The environment is loaded with `python-dotenv` throughout the examples.
 
 ## Setup
+
 
 ```bash
 uv sync
