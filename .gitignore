@@ -10,3 +10,8 @@ wheels/
 .venv
 **/__pycache__/
 *.env
+.DS_Store
+*.bin
+*.sqlite3
+*.faiss
+*.pkl
