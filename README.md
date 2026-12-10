@@ -78,15 +78,31 @@ The [LangGraph examples](src/ai_training/langgraph_graphs) cover:
 
 ### Retrieval-augmented generation (RAG)
 
-The [RAG notebooks](src/ai_training/RAG) introduce the document ingestion and retrieval steps used to ground language-model applications in external content:
+The [RAG notebooks](src/ai_training/RAG) cover document ingestion, embeddings, vector storage, and retrieval strategies used to ground language-model applications in external content:
 
 - Loading PDF pages and web pages into LangChain `Document` objects
 - Splitting documents into overlapping chunks and comparing recursive-character and Markdown-header splitting strategies
 - Preserving document metadata such as source, page, and chunk position
-- Embedding chunks with Ollama embeddings and indexing them in an in-memory vector store
-- Retrieving relevant passages with semantic similarity search and retrievers
+- Embedding chunks with Ollama embeddings and indexing them in in-memory or persistent vector stores
+- Using Chroma and FAISS, including saving and reloading local indexes
+- Comparing similarity search, score-returning search, and maximum marginal relevance (MMR)
+- Combining vector retrieval with BM25 keyword search or Elasticsearch hybrid search
 
-The examples use the included [ISO 27001 PDF](src/ai_training/RAG/iso27001.pdf) to demonstrate PDF ingestion, chunking, indexing, and querying. The notebooks also explore loading and splitting web content and discuss how to choose chunk sizes and strategies based on document structure.
+The [PDF loader notebook](src/ai_training/RAG/pdf_loaders.ipynb) and [document splitting exercise](src/ai_training/RAG/excercise_1.ipynb) introduce ingestion, chunking, and metadata. The [embeddings and vectors notebook](src/ai_training/RAG/embeddings_and_vectors.ipynb) demonstrates Chroma, retrievers, MMR, and Elasticsearch. The [vector search exercise](src/ai_training/RAG/exercise_embeddings_and_vectors.ipynb) compares Chroma and FAISS, tests retrieval queries, and explores BM25/vector and Elasticsearch hybrid retrieval.
+
+The examples use the included [ISO 27001 PDF](src/ai_training/RAG/iso27001.pdf) to demonstrate indexing and querying. Chroma and FAISS examples save local indexes; Elasticsearch examples require a configured Elasticsearch endpoint and API key.
+
+#### Website-grounded RAG chatbot
+
+The [RAG app exercise](src/ai_training/RAG/rag_app_exercise.ipynb) scrapes selected Talentica web pages with Firecrawl, splits the Markdown content, embeds it with Ollama, and indexes it in a persistent Chroma store. The [chatbot notebook](src/ai_training/RAG/rag_app_exercise_chatbot.ipynb) and [Streamlit app](src/ai_training/RAG/rag_app_exercise_chatbot.py) build on that index to:
+
+- Retrieve relevant website passages with maximum marginal relevance (MMR)
+- Generate answers grounded in retrieved context rather than general knowledge
+- Keep conversation history for follow-up questions
+- Return source links with answers; the Python app uses structured output to indicate whether context supports an answer
+- Provide a simple Streamlit chat interface in the Python app
+
+Run the ingestion notebook first to create the Chroma index used by the chatbot. These exercises require access to Firecrawl, Ollama embeddings, and a configured chat model; the Python app currently uses Google Gemini for answer generation.
 
 ### Tool-using agents
 
