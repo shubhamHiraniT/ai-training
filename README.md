@@ -104,6 +104,23 @@ The [RAG app exercise](src/ai_training/RAG/rag_app_exercise.ipynb) scrapes selec
 
 Run the ingestion notebook first to create the Chroma index used by the chatbot. These exercises require access to Firecrawl, Ollama embeddings, and a configured chat model; the Python app currently uses Google Gemini for answer generation.
 
+Example questions and answers:
+
+1. **Q: Who are the founders of Talentica?**
+   - **A:** Nitin and Manjusha.
+   - **Source:** [About Talentica | Team, Recent Awards & Achievements](https://www.talentica.com/about-us/)
+2. **Q: How many products has Talentica shipped?**
+   - **A:** More than 200 products.
+   - **Source:** [Software Product Development Company & Engineering Experts](https://www.talentica.com/)
+3. **Q: When was Talentica founded?**
+   - **A:** 2003.
+   - **Source:** [About Talentica | Team, Recent Awards & Achievements](https://www.talentica.com/about-us/)
+4. **Q: What sets Talentica apart?**
+   - **A:** Startup velocity with enterprise discipline, the intersection of product engineering and AI, and elite talent amplified by AI.
+   - **Sources:** [About Talentica | Team, Recent Awards & Achievements](https://www.talentica.com/about-us/); [Software Product Development Company & Engineering Experts](https://www.talentica.com/)
+5. **Q: What is Infosys?**
+   - **A:** Sorry, I don't know. This is outside the information indexed for this RAG app.
+
 ### Tool-using agents
 
 The [tool_using_agent examples](src/ai_training/tool_using_agent) demonstrate how agents call and combine tools:
