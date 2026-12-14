@@ -11,6 +11,7 @@ The purpose of this repository is to explore and compare common patterns used in
 - Building nodes and edges into executable LangGraph workflows
 - Giving language models access to Python functions and external tools
 - Maintaining conversation state across invocations
+- Applying short-term and long-term memory patterns to conversational agents
 - Routing tasks between nodes or specialized agents
 - Connecting an agent to SQL and web-search data sources
 - Building retrieval-augmented generation (RAG) pipelines over documents
@@ -92,6 +93,17 @@ The [PDF loader notebook](src/ai_training/RAG/pdf_loaders.ipynb) and [document s
 
 The examples use the included [ISO 27001 PDF](src/ai_training/RAG/iso27001.pdf) to demonstrate indexing and querying. Chroma and FAISS examples save local indexes; Elasticsearch examples require a configured Elasticsearch endpoint and API key.
 
+#### Agent memory patterns
+
+The [memory patterns notebook](src/ai_training/RAG/memory_patterns.ipynb) and [memory exercise](src/ai_training/RAG/memory_patterns_exercise.ipynb) explore memory for conversational agents:
+
+- Short-term conversation memory with LangGraph checkpointers and thread IDs
+- Managing long conversations by trimming/removing messages or using summarization middleware
+- Long-term user memory stored in a namespaced `InMemoryStore`, including embedding-based search
+- Tools for reading and saving user-specific information
+- Dynamic system prompts based on runtime context
+- Choosing when memory is useful and when a stateless workflow is sufficient
+
 #### Website-grounded RAG chatbot
 
 The [RAG app exercise](src/ai_training/RAG/rag_app_exercise.ipynb) scrapes selected Talentica web pages with Firecrawl, splits the Markdown content, embeds it with Ollama, and indexes it in a persistent Chroma store. The [chatbot notebook](src/ai_training/RAG/rag_app_exercise_chatbot.ipynb) and [Streamlit app](src/ai_training/RAG/rag_app_exercise_chatbot.py) build on that index to:
@@ -159,7 +171,7 @@ See [When to Use an Agent as a Tool vs. an Agent as a Sub-Agent.md](src/ai_train
 ```text
 src/ai_training/
 ├── prompt_templates.py       # PromptTemplate and few-shot prompt examples
-├── RAG/                      # Notebook exercises for document retrieval
+├── RAG/                      # Document loading, vector search, RAG apps, and agent memory exercises
 ├── langgraph_graphs/         # Basic graphs, routing, tools, and memory
 ├── tool_using_agent/         # Calculator, SQL, and web-search agents
 └── assignments/              # Blog generator and agent architecture notes
