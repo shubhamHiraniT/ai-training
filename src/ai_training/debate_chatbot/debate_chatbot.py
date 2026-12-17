@@ -249,7 +249,7 @@ with (
     builder.add_edge("con agent", "moderator")
     builder.add_edge("summariser agent", END)
 
-    graph = builder.compile()
+    graph = builder.compile(checkpointer=checkpointer, store=store)
 
     st.title("Debate Chatbot")
     query = st.text_input(
