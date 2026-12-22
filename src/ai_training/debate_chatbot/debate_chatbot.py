@@ -13,9 +13,12 @@ from langgraph.store.postgres import PostgresStore
 from psycopg_pool import ConnectionPool
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.runtime import Runtime
+from langchain_core.runnables import RunnableConfig
 from psycopg.rows import dict_row
 from uuid import uuid4
 import streamlit as st
+from langfuse import propagate_attributes
+from langfuse.langchain import CallbackHandler
 
 load_dotenv()
 
@@ -24,12 +27,12 @@ DB_URI = "postgresql://postgres:postgres@localhost:5432/postgres"
 NAMESPACE = ("debate chatbot",)
 
 
-llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite", disable_streaming=True)
-streaming_llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite", streaming=True)
+# llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite", disable_streaming=True)
+# streaming_llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite", streaming=True)
 # llm = ChatOllama(model="qwen3:4b", disable_streaming=True)
 # streaming_llm = ChatOllama(model="qwen3:4b", streaming=True)
-# llm= ChatOpenAI(model="gpt-6-luna", disable_streaming=True)
-# streaming_llm= ChatOpenAI(model="gpt-6-luna", streaming=True)
+llm= ChatOpenAI(model="gpt-6-luna", disable_streaming=True)
+streaming_llm= ChatOpenAI(model="gpt-6-luna", streaming=True)
 
 class ModeratorNextAgentSchema(BaseModel):
     next_agent: Literal["pro agent", "con agent", "summariser agent"]
@@ -226,6 +229,54 @@ def extract_chunk_text(content) -> str:
         return "".join(parts)
     return ""
 
+
+def stream_graph(query: str, config: RunnableConfig, status: Any):
+    current_speaker = None
+    with propagate_attributes(trace_name=  query, 
+                              session_id= config["configurable"].get("thread_id"),
+                              tags=["debate chatbot"]):
+
+        for chunk in graph.stream(
+            {"topic": query},
+            stream_mode=["updates", "messages", "checkpoints"],
+            version="v2",
+            subgraphs=True,
+            config=config,
+        ):
+            if chunk["type"] == "updates":
+                for node_name, state in chunk["data"].items():
+                    if state:
+                        current_round = state.get("current_round")
+                        if current_round == "opening":
+                            status.update(label="Opening round", state="running", expanded=True)
+                        elif current_round == "rebuttal":
+                            status.update(label="Rebutting round", state="running", expanded=True)
+                        elif current_round == "closing":
+                            status.update(label="Closing round", state="running", expanded=True)
+
+                        if state.get("winner"):
+                            status.update(label="Summarising debate...", state="running")
+                            yield f"\n\n---\n**Winner:** {state['winner']} — {state.get('winner_reason', '')}"
+
+                    if node_name == "summariser agent":
+                        status.update(label="Debate completed", state="complete", expanded=False)
+
+            elif chunk["type"] == "messages":
+                message_chunk, metadata = chunk["data"]
+                speaker = metadata.get("langgraph_node")
+                if speaker not in ["summariser agent", "moderator"]:
+                    text = extract_chunk_text(message_chunk.content)
+                    if not text:
+                        continue
+
+                    if speaker != current_speaker:
+                        prefix = "\n\n" if current_speaker else ""
+                        current_speaker = speaker
+                        yield f"{prefix}### {speaker.title()}\n\n"
+
+                    yield text
+
+
 with (
     PostgresStore.from_conn_string(DB_URI,  index={
             "embed": OllamaEmbeddings(model='qwen3-embedding', dimensions=1024),
@@ -259,51 +310,14 @@ with (
         )
 
     if st.button("Submit", type="primary"):
+        handler = CallbackHandler()
+        thread_id = str(uuid4())
         if query.strip():
             status = st.status("Agents are debating...", expanded=True)
-            config = {"configurable": {"thread_id": str(uuid4())}}
-
-            def stream_graph(query: str):
-                current_speaker = None
-
-                for chunk in graph.stream(
-                    {"topic": query},
-                    stream_mode=["updates", "messages", "checkpoints"],
-                    version="v2",
-                    subgraphs=True,
-                    config=config,
-                ):
-                    if chunk["type"] == "updates":
-                        for node_name, state in chunk["data"].items():
-                            if state:
-                                current_round = state.get("current_round")
-                                if current_round == "opening":
-                                    status.update(label="Opening round", state="running", expanded=True)
-                                elif current_round == "rebuttal":
-                                    status.update(label="Rebutting round", state="running", expanded=True)
-                                elif current_round == "closing":
-                                    status.update(label="Closing round", state="running", expanded=True)
-
-                                if state.get("winner"):
-                                    status.update(label="Summarising debate...", state="running")
-                                    yield f"\n\n---\n**Winner:** {state['winner']} — {state.get('winner_reason', '')}"
-
-                            if node_name == "summariser agent":
-                                status.update(label="Debate completed", state="complete", expanded=False)
-
-                    elif chunk["type"] == "messages":
-                        message_chunk, metadata = chunk["data"]
-                        speaker = metadata.get("langgraph_node")
-                        if speaker not in ["summariser agent", "moderator"]:
-                            text = extract_chunk_text(message_chunk.content)
-                            if not text:
-                                continue
-
-                            if speaker != current_speaker:
-                                prefix = "\n\n" if current_speaker else ""
-                                current_speaker = speaker
-                                yield f"{prefix}### {speaker.title()}\n\n"
-
-                            yield text
-
-            full_transcript = st.write_stream(stream_graph(query=query))
+            config = {"configurable": {"thread_id": thread_id},
+                      "callbacks": [handler],
+                      "run_name": "Debate chatbot tracing",
+                      "metadata": {
+                          "langfuse_tags": ["debate"]
+                      }}
+            full_transcript = st.write_stream(stream_graph(query=query, config=config, status=status))
